@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+    <div id="content-main">
+        <h1>Выгрузка данных в Excel (XLSX)</h1>
+        <p>Выберите таблицы, данные из которых вы хотите выгрузить:</p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div style="margin: 20px 0;">
+                {% for table in tables %}
+                    <label style="display: block; margin-bottom: 10px; font-size: 16px;">
+                        <input type="checkbox" name="tables" value="{{ table.id }}" checked style="margin-right: 10px;">
+                        {{ table.name }}
+                    </label>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="button" style="background: #0ea5e9; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+                Скачать отчет (.xlsx)
+            </button>
+        </form>
+    </div>
+{% endblock %}

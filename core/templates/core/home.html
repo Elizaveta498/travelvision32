@@ -1,0 +1,298 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block content %}
+
+    <!-- Блок с Cookie -->
+    {% if last_tour %}
+        <div class="saved-info" style="margin-bottom: 20px;">
+            🍪 Вы недавно смотрели: <strong>{{ last_tour.name }}</strong> ({{ last_tour.country }})
+        </div>
+    {% endif %}
+
+    <!-- Каталог туров + Форма поиска -->
+    <div class="section">
+        <h2 class="section-title">🌴 Доступные туры</h2>
+        
+        <form method="get" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px;">
+            <div>
+                <label>Поиск по названию:</label><br>
+                <input type="text" name="search" value="{{ search_query }}" placeholder="Например, Пхукет">
+            </div>
+            <div>
+                <label>Страна:</label><br>
+                <input type="text" name="country" placeholder="Например, Италия">
+            </div>
+            <div>
+                <label>Макс. цена ($):</label><br>
+                <input type="number" name="max_price" placeholder="150">
+            </div>
+            <button type="submit" class="btn" style="width: auto; padding: 12px 24px;">Искать</button>
+            <a href="{% url 'home' %}" style="padding: 12px; color: #0ea5e9; font-weight: bold; text-decoration: none;">Сбросить</a>
+        </form>
+
+        <div class="charts-grid">
+            {% for tour in tours %}
+                <div class="chart-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                                        {% if "Таиланд" in tour.country %}
+                        <img src="{% static 'images/phuket.jpg' %}" alt="{{ tour.name }}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 15px; margin-bottom: 15px;">
+                    {% elif "Италия" in tour.country %}
+                        <img src="{% static 'images/rome.jpg' %}" alt="{{ tour.name }}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 15px; margin-bottom: 15px;">
+                    {% elif "ОАЭ" in tour.country %}
+                        <img src="{% static 'images/dubai.jpg' %}" alt="{{ tour.name }}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 15px; margin-bottom: 15px;">
+                    {% else %}
+                        <div style="height: 180px; background: #e0f2fe; border-radius: 15px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; color: #0284c7; font-size: 30px;">
+                            🏖️
+                        </div>
+                    {% endif %}
+                    <div>
+                        <h3 style="margin-bottom: 5px;">{{ tour.name }}</h3>
+                        <p style="color: #64748b; margin-bottom: 10px;">{{ tour.country }}</p>
+                        <p style="font-weight: bold; font-size: 1.2rem; color: #0ea5e9; margin-bottom: 10px;">${{ tour.price_per_night }} <span style="font-size: 0.9rem; color: #666; font-weight: normal;">/ ночь</span></p>
+                        <p style="font-size: 14px; margin-bottom: 15px; color: #475569;">{{ tour.description }}</p>
+                    </div>
+                    
+                    <div>
+                        {% if user.is_authenticated %}
+                            <a href="{% url 'booking_create' tour.id %}" class="btn" style="display: block; text-align: center;">Забронировать</a>
+                        {% else %}
+                            <a href="{% url 'login' %}" class="btn" style="display: block; text-align: center; background: #94a3b8;">Войдите, чтобы бронировать</a>
+                        {% endif %}
+                        <a href="{% url 'home' %}?viewed_tour={{ tour.id }}" style="display: block; text-align: center; margin-top: 10px; font-size: 14px; color: #0ea5e9; text-decoration: none;">👁 Посмотреть (запомнить)</a>
+                    </div>
+                </div>
+            {% empty %}
+                <p>По вашему запросу ничего не найдено.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ВАШИ ГРАФИКИ -->
+    <div id="charts" class="section">
+        <h2 class="section-title">📈 Аналитика путешествий</h2>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>🌍 Популярность направлений 2025</h3>
+                <canvas id="popularityChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>💰 Средние цены на туры</h3>
+                <canvas id="priceChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>⭐ Рейтинги стран</h3>
+                <canvas id="ratingChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>📅 Сезонность бронирований</h3>
+                <canvas id="seasonChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВАШ КАЛЬКУЛЯТОР -->
+    <div id="calculator" class="section">
+        <h2 class="section-title">💵 Калькулятор стоимости тура</h2>
+        <div class="calculator-grid">
+            <div class="calc-form">
+                <div class="form-group">
+                    <label>🌴 Направление</label>
+                    <select id="destination">
+                        <option value="thailand">Таиланд (Пхукет)</option>
+                        <option value="turkey">Турция (Анталья)</option>
+                        <option value="italy">Италия (Рим)</option>
+                        <option value="uae">ОАЭ (Дубай)</option>
+                        <option value="maldives">Мальдивы</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>👥 Количество туристов</label>
+                    <input type="number" id="tourists" min="1" max="10" value="2">
+                </div>
+                <div class="form-group">
+                    <label>📅 Количество ночей</label>
+                    <input type="number" id="nights" min="3" max="21" value="7">
+                </div>
+                <div class="form-group">
+                    <label>🚗 Аренда авто (доп. услуга)</label>
+                    <select id="carRental">
+                        <option value="0">Нет</option>
+                        <option value="35">Эконом (35$/день)</option>
+                        <option value="65">Комфорт (65$/день)</option>
+                        <option value="120">Премиум (120$/день)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>🍽️ Питание (доп. за человека/день)</label>
+                    <select id="meal">
+                        <option value="0">Только завтраки</option>
+                        <option value="25">Полупансион (25$)</option>
+                        <option value="45">Все включено (45$)</option>
+                    </select>
+                </div>
+                <button class="btn" id="calcBtn">Рассчитать стоимость</button>
+            </div>
+            <div class="price-display" id="priceDisplay">
+                <h4>Общая стоимость тура</h4>
+                <div class="amount" id="totalAmount">$0</div>
+                <small>за всё путешествие</small>
+                <div id="savedInfo" style="margin-top: 10px; font-size: 12px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВАША КАРТА -->
+    <div id="map" class="section">
+        <h2 class="section-title">🗺️ Интерактивная карта направлений</h2>
+        <div class="map-container">
+            <svg viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg">
+                <rect width="1000" height="600" fill="#caf0f8" />
+                <path class="land" d="M100,100 L180,70 L250,90 L280,150 L260,200 L220,240 L160,230 L120,190 L90,150 Z" fill="#bae6fd" />
+                <path class="land" d="M220,300 L280,280 L340,310 L360,370 L320,430 L270,460 L230,440 L200,380 Z" fill="#bae6fd" />
+                <path class="land" d="M480,90 L560,70 L640,100 L660,160 L620,220 L540,230 L490,200 L460,140 Z" fill="#bae6fd" />
+                <path class="land" d="M470,280 L530,260 L610,290 L630,350 L590,420 L520,440 L460,400 L440,340 Z" fill="#bae6fd" />
+                <path class="land" d="M680,80 L780,60 L880,100 L900,170 L860,250 L780,270 L700,240 L670,170 Z" fill="#bae6fd" />
+                <path class="land" d="M780,420 L840,400 L900,430 L910,480 L860,510 L800,500 L770,460 Z" fill="#bae6fd" />
+                
+                <g class="marker" data-name="Нью-Йорк, США" data-desc="🗽 Статуя Свободы, Таймс-сквер, Бродвей, Центральный парк">
+                    <circle class="marker-circle" r="14" />
+                    <text x="18" y="6" font-size="14">🗽</text>
+                    <text x="0" y="28" font-size="11" fill="#1e3c4c" font-weight="bold">Нью-Йорк</text>
+                </g>
+                <g class="marker" data-name="Рио-де-Жанейро, Бразилия" data-desc="🏖️ Статуя Христа, пляж Копакабана, карнавал, Сахарная голова">
+                    <circle class="marker-circle" r="14" />
+                    <text x="18" y="6" font-size="14">⛰️</text>
+                    <text x="0" y="28" font-size="11" fill="#1e3c4c" font-weight="bold">Рио-де-Жанейро</text>
+                </g>
+                <g class="marker" data-name="Париж, Франция" data-desc="🗼 Эйфелева башня, Лувр, Нотр-Дам, Версаль">
+                    <circle class="marker-circle" r="14" />
+                    <text x="18" y="6" font-size="14">🗼</text>
+                    <text x="0" y="28" font-size="11" fill="#1e3c4c" font-weight="bold">Париж</text>
+                </g>
+                <g class="marker" data-name="Каир, Египет" data-desc="🔺 Пирамиды Гизы, Сфинкс, река Нил, Египетский музей">
+                    <circle class="marker-circle" r="14" />
+                    <text x="18" y="6" font-size="14">🔺</text>
+                    <text x="0" y="28" font-size="11" fill="#1e3c4c" font-weight="bold">Каир</text>
+                </g>
+                <g class="marker" data-name="Дубай, ОАЭ" data-desc="🏨 Бурдж-Халифа, Пальма Джумейра, аквапарки, пустыня">
+                    <circle class="marker-circle" r="14" />
+                    <text x="18" y="6" font-size="14">🏨</text>
+                    <text x="0" y="28" font-size="11" fill="#1e3c4c" font-weight="bold">Дубай</text>
+                </g>
+                <g class="marker" data-name="Токио, Япония" data-desc="🗻 Гора Фудзи, храмы, небоскребы, суши, сакура">
+                    <circle class="marker-circle" r="14" />
+                    <text x="18" y="6" font-size="14">🗻</text>
+                    <text x="0" y="28" font-size="11" fill="#1e3c4c" font-weight="bold">Токио</text>
+                </g>
+                <g class="marker" data-name="Сидней, Австралия" data-desc="🏄 Оперный театр, мост Харбор-бридж, пляж Бонди, кенгуру">
+                    <circle class="marker-circle" r="14" />
+                    <text x="18" y="6" font-size="14">🏄</text>
+                    <text x="0" y="28" font-size="11" fill="#1e3c4c" font-weight="bold">Сидней</text>
+                </g>
+                
+                <g>
+                    <path d="M 180,150 L 500,140" stroke="#ff6b6b" stroke-width="3" stroke-dasharray="10,8" fill="none" opacity="0.8">
+                        <animate attributeName="stroke-dashoffset" from="0" to="100" dur="2s" repeatCount="indefinite" />
+                    </path>
+                    <text x="320" y="130" fill="#ff6b6b" font-size="11" font-weight="bold" text-anchor="middle">✈️ Атлантический маршрут</text>
+                </g>
+                <g>
+                    <path d="M 520,200 L 520,300" stroke="#4d9de0" stroke-width="3" stroke-dasharray="8,6" fill="none" opacity="0.8">
+                        <animate attributeName="stroke-dashoffset" from="0" to="-80" dur="2.5s" repeatCount="indefinite" />
+                    </path>
+                    <text x="535" y="255" fill="#4d9de0" font-size="11" font-weight="bold">✈️ Средиземноморье</text>
+                </g>
+                <g>
+                    <path d="M 570,340 L 720,310" stroke="#f9c74f" stroke-width="3" stroke-dasharray="7,9" fill="none" opacity="0.8">
+                        <animate attributeName="stroke-dashoffset" from="0" to="90" dur="1.8s" repeatCount="indefinite" />
+                    </path>
+                    <text x="630" y="325" fill="#f9c74f" font-size="11" font-weight="bold">✈️ Ближневосточный</text>
+                </g>
+                <g>
+                    <path d="M 770,300 L 870,220" stroke="#95d5b2" stroke-width="3" stroke-dasharray="9,7" fill="none" opacity="0.8">
+                        <animate attributeName="stroke-dashoffset" from="0" to="-100" dur="3s" repeatCount="indefinite" />
+                    </path>
+                    <text x="810" y="260" fill="#40916c" font-size="11" font-weight="bold">✈️ Азиатский экспресс</text>
+                </g>
+                <g>
+                    <path d="M 880,260 L 850,450" stroke="#e9c46a" stroke-width="3" stroke-dasharray="8,7" fill="none" opacity="0.8">
+                        <animate attributeName="stroke-dashoffset" from="0" to="120" dur="2.8s" repeatCount="indefinite" />
+                    </path>
+                    <text x="880" y="350" fill="#e9c46a" font-size="11" font-weight="bold">✈️ Тихоокеанский</text>
+                </g>
+                <g>
+                    <path d="M 840,470 L 320,400" stroke="#a06c7b" stroke-width="2.5" stroke-dasharray="6,8" fill="none" opacity="0.7">
+                        <animate attributeName="stroke-dashoffset" from="0" to="-70" dur="3.5s" repeatCount="indefinite" />
+                    </path>
+                    <text x="560" y="430" fill="#a06c7b" font-size="10" font-weight="bold">🌏 Кругосветный маршрут</text>
+                </g>
+                <g>
+                    <path d="M 260,360 L 160,200" stroke="#ffb703" stroke-width="3" stroke-dasharray="8,6" fill="none" opacity="0.8">
+                        <animate attributeName="stroke-dashoffset" from="0" to="80" dur="2.2s" repeatCount="indefinite" />
+                    </path>
+                    <text x="200" y="270" fill="#ffb703" font-size="11" font-weight="bold">✈️ Американо-южный</text>
+                </g>
+
+                <g transform="translate(20, 520)">
+                    <rect width="250" height="70" fill="white" fill-opacity="0.9" rx="10" stroke="#0ea5e9" stroke-width="1"/>
+                    <text x="15" y="20" fill="#0f172a" font-size="12" font-weight="bold">🗺️ Легенда</text>
+                    <text x="15" y="40" font-size="11" fill="#333">● Маркеры — направления</text>
+                    <text x="15" y="55" font-size="11" fill="#333">◌ Пунктир — маршруты</text>
+                </g>
+            </svg>
+        </div>
+        <div id="mapTooltip" style="margin-top: 1rem; text-align: center; font-style: italic; color: #ff6b35; font-weight: 500;"></div>
+    </div>
+
+    <!-- СКРИПТЫ (ГРАФИКИ, КАЛЬКУЛЯТОР, КАРТА) -->
+    <script>
+        // Графики
+        new Chart(document.getElementById('popularityChart'), { type: 'bar', data: { labels: ['Таиланд', 'Турция', 'Италия', 'ОАЭ', 'Мальдивы', 'Япония', 'Австралия'], datasets: [{ label: 'Популярность %', data: [92, 88, 78, 85, 70, 82, 68], backgroundColor: '#38bdf8', borderRadius: 10 }] }, options: { responsive: true } });
+        new Chart(document.getElementById('priceChart'), { type: 'line', data: { labels: ['Таиланд', 'Турция', 'Италия', 'ОАЭ', 'Мальдивы', 'Япония', 'Австралия'], datasets: [{ label: 'Цена ($)', data: [850, 650, 1200, 1100, 2200, 1800, 2100], borderColor: '#0ea5e9', tension: 0.3 }] }, options: { responsive: true } });
+        new Chart(document.getElementById('ratingChart'), { type: 'radar', data: { labels: ['Таиланд', 'Турция', 'Италия', 'ОАЭ', 'Мальдивы', 'Япония', 'Австралия'], datasets: [{ label: 'Рейтинг', data: [9.2, 8.7, 9.5, 8.9, 9.8, 9.4, 9.1], backgroundColor: 'rgba(56,189,248,0.2)', borderColor: '#0ea5e9' }] }, options: { responsive: true } });
+        new Chart(document.getElementById('seasonChart'), { type: 'line', data: { labels: ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'], datasets: [{ label: 'Бронирования', data: [45, 50, 68, 82, 95, 120, 145, 138, 102, 88, 72, 58], borderColor: '#0284c7', fill: true, backgroundColor: 'rgba(2,132,199,0.1)' }] }, options: { responsive: true } });
+
+        // Калькулятор
+        function setCookie(name, value, days) {
+            let expires = ""; if (days) { const date = new Date(); date.setTime(date.getTime() + (days*24*60*60*1000)); expires = "; expires=" + date.toUTCString(); }
+            document.cookie = name + "=" + (value || "")  + expires + "; path=/";
+        }
+        const pricePerNight = { thailand: 85, turkey: 70, italy: 140, uae: 120, maldives: 280 };
+        function calculateTotal() {
+            const dest = document.getElementById('destination').value;
+            const tourists = parseInt(document.getElementById('tourists').value) || 1;
+            let nights = parseInt(document.getElementById('nights').value) || 1;
+            const carDaily = parseInt(document.getElementById('carRental').value);
+            const mealDaily = parseInt(document.getElementById('meal').value);
+            const total = (pricePerNight[dest] * nights * tourists) + (carDaily * nights) + (mealDaily * tourists * nights);
+            return Math.round(total);
+        }
+        function updatePrice() {
+            const total = calculateTotal();
+            document.getElementById('totalAmount').innerHTML = `$${total}`;
+            setCookie('lastTotal', total, 1);
+            const savedDiv = document.getElementById('savedInfo');
+            savedDiv.innerHTML = '✅ Расчет сохранен';
+            setTimeout(() => { if(savedDiv) savedDiv.innerHTML = ''; }, 1500);
+        }
+        document.getElementById('calcBtn').addEventListener('click', updatePrice);
+        updatePrice();
+        ['destination', 'tourists', 'nights', 'carRental', 'meal'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updatePrice);
+            document.getElementById(id).addEventListener('change', updatePrice);
+        });
+
+        // Карта
+        const markers = document.querySelectorAll('.marker');
+        const mapTooltipDiv = document.getElementById('mapTooltip');
+        mapTooltipDiv.innerHTML = '✈️ Наведите курсор на маркеры, чтобы увидеть достопримечательности.';
+        markers.forEach(marker => {
+            marker.addEventListener('mouseenter', () => {
+                mapTooltipDiv.innerHTML = `📍 <strong>${marker.getAttribute('data-name')}</strong><br>🏛️ ${marker.getAttribute('data-desc')}`;
+            });
+            marker.addEventListener('mouseleave', () => {
+                mapTooltipDiv.innerHTML = '✈️ Наведите курсор на маркеры.';
+            });
+        });
+    </script>
+{% endblock %}

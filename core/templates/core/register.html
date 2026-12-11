@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Регистрация</title></head>
+<body style="font-family: sans-serif; padding: 20px;">
+    <h2>Регистрация</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" style="padding: 10px 20px;">Зарегистрироваться</button>
+    </form>
+    <p><a href="{% url 'home' %}">На главную</a> | <a href="{% url 'login' %}">Вход</a></p>
+</body>
+</html>
