@@ -7,6 +7,7 @@ from .forms import RegisterForm
 from decimal import Decimal
 from django.db.models import Q
 from .models import Tour, Booking
+
 def home(request):
     """
     Главная страница. 
@@ -50,6 +51,7 @@ def home(request):
         response.set_cookie('last_tour_id', viewed_tour_id, max_age=30*24*3600) # 30 дней
 
     return response
+
 def register_view(request):
     """Страница регистрации"""
     if request.method == 'POST':
@@ -86,6 +88,8 @@ def booking_create(request, tour_id):
     if request.method == 'POST':
         tourists = int(request.POST.get('tourists', 1))
         nights = int(request.POST.get('nights', 1))
+        # НОВАЯ СТРОКА: получаем дату заезда из формы
+        check_in_date = request.POST.get('check_in')
 
         if tourists < 1 or nights < 1:
             messages.error(request, 'Количество туристов и ночей должно быть больше нуля.')
@@ -95,6 +99,7 @@ def booking_create(request, tour_id):
             Booking.objects.create(
                 user=request.user,
                 tour=tour,
+                check_in=check_in_date,  # НОВАЯ СТРОКА: сохраняем дату в базу
                 tourists_count=tourists,
                 nights=nights,
                 total_price=total

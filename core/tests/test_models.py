@@ -1,6 +1,7 @@
 import time
 from django.test import TestCase
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from core.models import Tour, Booking, Review
 
 
@@ -41,7 +42,7 @@ class ModelTestCase(TestCase):
         self.assertIsNotNone(self.tour.created_at)
         self.assertIsNotNone(self.tour.updated_at)
         old_updated = self.tour.updated_at
-        time.sleep(0.01)  # ждём 10 мс, чтобы время точно изменилось
+        time.sleep(0.01)
         self.tour.name = 'Новое имя'
         self.tour.save()
         self.tour.refresh_from_db()
@@ -54,3 +55,12 @@ class ModelTestCase(TestCase):
         )
         self.user.delete()
         self.assertEqual(Booking.objects.count(), 0)
+
+    def test_booking_validators(self):
+        """Валидация: количество туристов не должно превышать 10."""
+        booking = Booking(
+            user=self.user, tour=self.tour,
+            tourists_count=15, nights=1, total_price=100.00
+        )
+        with self.assertRaises(ValidationError):
+            booking.full_clean()

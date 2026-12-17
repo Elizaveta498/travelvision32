@@ -1,28 +1,34 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head><meta charset="UTF-8"><title>Бронирование - {{ tour.name }}</title></head>
-<body style="font-family: sans-serif; padding: 20px;">
-    <h2>Бронирование тура: {{ tour.name }} ({{ tour.country }})</h2>
-    <p>Цена за ночь: ${{ tour.price_per_night }}</p>
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="section" style="max-width: 600px; margin: 0 auto;">
+    <h2 class="section-title">Бронирование: {{ tour.name }}</h2>
+    <p style="font-size: 1.2rem; margin-bottom: 20px;">Цена за ночь: <strong>${{ tour.price_per_night }}</strong></p>
 
     {% if messages %}
         {% for message in messages %}
-            <p style="color: red;">{{ message }}</p>
+            <p style="color: red; background: #fee2e2; padding: 10px; border-radius: 8px;">{{ message }}</p>
         {% endfor %}
     {% endif %}
 
-    <form method="post">
+    <form method="post" style="display: flex; flex-direction: column; gap: 15px;">
         {% csrf_token %}
-        <p>
-            <label>Количество туристов:</label><br>
+        
+        <div class="form-group">
+            <label>Дата заезда:</label>
+            <input type="date" name="check_in" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Количество туристов:</label>
             <input type="number" name="tourists" value="1" min="1" max="10" required>
-        </p>
-        <p>
-            <label>Количество ночей:</label><br>
+        </div>
+        
+        <div class="form-group">
+            <label>Количество ночей:</label>
             <input type="number" name="nights" value="1" min="1" required>
-        </p>
-        <button type="submit" style="padding: 10px 20px;">Забронировать</button>
+        </div>
+        
+        <button type="submit" class="btn">Подтвердить бронирование</button>
     </form>
-    <p><a href="{% url 'home' %}">На главную</a></p>
-</body>
-</html>
+</div>
+{% endblock %}

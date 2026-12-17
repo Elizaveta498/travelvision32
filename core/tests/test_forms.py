@@ -1,9 +1,14 @@
 from django.test import TestCase
+from django.contrib.auth.models import User
+from django.contrib.auth.forms import AuthenticationForm
 from core.forms import RegisterForm
 
 
 class FormTestCase(TestCase):
-    """Тесты формы регистрации."""
+    """Тесты форм: регистрация и логин."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='existing', password='StrongPass_2026!')
 
     def test_valid_register_form(self):
         """Форма с корректными данными должна быть валидной."""
@@ -16,7 +21,7 @@ class FormTestCase(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
 
     def test_invalid_register_form_passwords_mismatch(self):
-        """Пароли не совпадают — форма невалидна, есть ошибка."""
+        """Пароли не совпадают — форма невалидна."""
         form = RegisterForm(data={
             'username': 'newuser',
             'email': 'new@test.com',
@@ -36,3 +41,19 @@ class FormTestCase(TestCase):
         })
         self.assertFalse(form.is_valid())
         self.assertIn('email', form.errors)
+
+    def test_login_form_valid(self):
+        """Форма логина с корректными данными валидна."""
+        form = AuthenticationForm(data={
+            'username': 'existing',
+            'password': 'StrongPass_2026!',
+        })
+        self.assertTrue(form.is_valid())
+
+    def test_login_form_invalid_password(self):
+        """Форма логина с неверным паролем невалидна."""
+        form = AuthenticationForm(data={
+            'username': 'existing',
+            'password': 'WrongPassword',
+        })
+        self.assertFalse(form.is_valid())

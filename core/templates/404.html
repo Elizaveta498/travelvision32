@@ -1,0 +1,13 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="section" style="text-align: center; padding: 4rem 2rem;">
+    <h1 style="font-size: 5rem; color: #0ea5e9; margin-bottom: 1rem;">404</h1>
+    <h2 style="margin-bottom: 1rem;">Страница не найдена</h2>
+    <p style="color: #64748b; margin-bottom: 2rem;">
+        Кажется, этот маршрут ещё не проложен. Вернитесь на главную и выберите другой тур.
+    </p>
+    <a href="{% url 'home' %}" class="btn" style="max-width: 300px; margin: 0 auto;">
+        На главную
+    </a>
+</div>
+{% endblock %}

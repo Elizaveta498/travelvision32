@@ -28,6 +28,10 @@ class Booking(BaseModel):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookings', verbose_name="Пользователь")
     tour = models.ForeignKey(Tour, on_delete=models.CASCADE, related_name='bookings', verbose_name="Тур")
+    
+    # НОВОЕ ПОЛЕ: Дата заезда
+    check_in = models.DateField(null=True, blank=True, verbose_name="Дата заезда")
+    
     tourists_count = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(10)], verbose_name="Количество туристов")
     nights = models.PositiveIntegerField(default=1, verbose_name="Количество ночей")
     total_price = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Итоговая стоимость")

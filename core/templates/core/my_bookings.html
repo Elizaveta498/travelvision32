@@ -1,31 +1,37 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head><meta charset="UTF-8"><title>Мои брони</title></head>
-<body style="font-family: sans-serif; padding: 20px;">
-    <h2>Мои бронирования</h2>
-    <p><a href="{% url 'home' %}">На главную</a> | <a href="{% url 'logout' %}">Выйти</a></p>
-
-    <table border="1" cellpadding="10" style="border-collapse: collapse; width: 100%;">
-        <tr>
-            <th>Тур</th>
-            <th>Туристы</th>
-            <th>Ночей</th>
-            <th>Итого ($)</th>
-            <th>Статус</th>
-            <th>Дата</th>
-        </tr>
-        {% for b in bookings %}
-        <tr>
-            <td>{{ b.tour.name }}</td>
-            <td>{{ b.tourists_count }}</td>
-            <td>{{ b.nights }}</td>
-            <td>{{ b.total_price }}</td>
-            <td>{{ b.get_status_display }}</td>
-            <td>{{ b.created_at|date:"d.m.Y H:i" }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6">У вас пока нет броней.</td></tr>
-        {% endfor %}
-    </table>
-</body>
-</html>
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="section">
+    <h2 class="section-title">📋 Мои бронирования</h2>
+    
+    <div style="overflow-x: auto; margin-top: 15px;">
+        <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+            <tr style="background: #f0f9ff; color: #0f172a; text-align: left;">
+                <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Тур</th>
+                <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Дата заезда</th>
+                <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Туристы</th>
+                <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Ночей</th>
+                <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Итого ($)</th>
+                <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Статус</th>
+                <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Дата брони</th>
+            </tr>
+            {% for b in bookings %}
+            <tr style="border-bottom: 1px solid #e2e8f0;">
+                <td style="padding: 15px;">{{ b.tour.name }}</td>
+                <td style="padding: 15px;">{{ b.check_in|date:"d.m.Y"|default:"—" }}</td>
+                <td style="padding: 15px;">{{ b.tourists_count }}</td>
+                <td style="padding: 15px;">{{ b.nights }}</td>
+                <td style="padding: 15px; font-weight: bold; color: #0ea5e9;">${{ b.total_price }}</td>
+                <td style="padding: 15px;">
+                    <span style="background: #fef08a; color: #854d0e; padding: 5px 10px; border-radius: 20px; font-size: 0.85rem;">
+                        {{ b.get_status_display }}
+                    </span>
+                </td>
+                <td style="padding: 15px; color: #64748b;">{{ b.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="padding: 20px; text-align: center; color: #666;">У вас пока нет броней.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+{% endblock %}
