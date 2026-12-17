@@ -12,6 +12,8 @@ urlpatterns = [
     path('logout/', core_views.logout_view, name='logout'),
     path('booking/<int:tour_id>/', core_views.booking_create, name='booking_create'),
     path('my-bookings/', core_views.my_bookings, name='my_bookings'),
+    path('booking/<int:booking_id>/edit/', core_views.booking_update, name='booking_update'),
+    path('booking/<int:booking_id>/delete/', core_views.booking_delete, name='booking_delete'),
 ]
 
 if settings.DEBUG:

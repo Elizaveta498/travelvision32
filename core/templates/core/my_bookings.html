@@ -13,6 +13,7 @@
                 <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Итого ($)</th>
                 <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Статус</th>
                 <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Дата брони</th>
+                <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Действия</th>
             </tr>
             {% for b in bookings %}
             <tr style="border-bottom: 1px solid #e2e8f0;">
@@ -27,9 +28,13 @@
                     </span>
                 </td>
                 <td style="padding: 15px; color: #64748b;">{{ b.created_at|date:"d.m.Y H:i" }}</td>
+                <td style="padding: 15px; white-space: nowrap;">
+                    <a href="{% url 'booking_update' b.id %}" style="color: #0ea5e9; text-decoration: none; margin-right: 10px;" title="Редактировать">✏️</a>
+                    <a href="{% url 'booking_delete' b.id %}" style="color: #ef4444; text-decoration: none;" title="Удалить">🗑️</a>
+                </td>
             </tr>
             {% empty %}
-            <tr><td colspan="7" style="padding: 20px; text-align: center; color: #666;">У вас пока нет броней.</td></tr>
+            <tr><td colspan="8" style="padding: 20px; text-align: center; color: #666;">У вас пока нет броней.</td></tr>
             {% endfor %}
         </table>
     </div>

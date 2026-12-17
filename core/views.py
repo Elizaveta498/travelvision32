@@ -8,14 +8,11 @@ from decimal import Decimal
 from django.db.models import Q
 from .models import Tour, Booking
 
+
 def home(request):
-    """
-    Главная страница. 
-    Доп. функционал: фильтрация туров по стране и цене + использование cookies.
-    """
+    """Главная страница. Фильтрация, поиск, cookies."""
     tours = Tour.objects.filter(is_active=True)
 
-    # 1. Фильтрация и поиск
     country = request.GET.get('country')
     max_price = request.GET.get('max_price')
     search = request.GET.get('search')
@@ -30,7 +27,6 @@ def home(request):
     if search:
         tours = tours.filter(Q(name__icontains=search) | Q(description__icontains=search))
 
-    # 2. Работа с Cookie (сохраняем последний просмотренный тур)
     last_tour_id = request.COOKIES.get('last_tour_id')
     last_tour = None
     if last_tour_id:
@@ -45,12 +41,12 @@ def home(request):
         'search_query': search or '',
     })
 
-    # Если пользователь кликнул на конкретный тур - запоминаем его в cookie
     viewed_tour_id = request.GET.get('viewed_tour')
     if viewed_tour_id:
-        response.set_cookie('last_tour_id', viewed_tour_id, max_age=30*24*3600) # 30 дней
+        response.set_cookie('last_tour_id', viewed_tour_id, max_age=30*24*3600)
 
     return response
+
 
 def register_view(request):
     """Страница регистрации"""
@@ -64,6 +60,7 @@ def register_view(request):
         form = RegisterForm()
     return render(request, 'core/register.html', {'form': form})
 
+
 def login_view(request):
     """Страница входа"""
     if request.method == 'POST':
@@ -75,10 +72,12 @@ def login_view(request):
         form = AuthenticationForm()
     return render(request, 'core/login.html', {'form': form})
 
+
 def logout_view(request):
     """Выход из аккаунта"""
     logout(request)
     return redirect('home')
+
 
 @login_required
 def booking_create(request, tour_id):
@@ -88,18 +87,16 @@ def booking_create(request, tour_id):
     if request.method == 'POST':
         tourists = int(request.POST.get('tourists', 1))
         nights = int(request.POST.get('nights', 1))
-        # НОВАЯ СТРОКА: получаем дату заезда из формы
         check_in_date = request.POST.get('check_in')
 
         if tourists < 1 or nights < 1:
             messages.error(request, 'Количество туристов и ночей должно быть больше нуля.')
         else:
-            # Считаем стоимость на сервере (защита от подделки)
             total = tour.price_per_night * tourists * nights
             Booking.objects.create(
                 user=request.user,
                 tour=tour,
-                check_in=check_in_date,  # НОВАЯ СТРОКА: сохраняем дату в базу
+                check_in=check_in_date,
                 tourists_count=tourists,
                 nights=nights,
                 total_price=total
@@ -109,8 +106,49 @@ def booking_create(request, tour_id):
 
     return render(request, 'core/booking_form.html', {'tour': tour})
 
+
 @login_required
 def my_bookings(request):
-    """Список броней пользователя"""
-    bookings = Booking.objects.filter(user=request.user).order_by('-created_at')
+    """Список броней пользователя (select_related для N+1)."""
+    bookings = (
+        Booking.objects
+        .filter(user=request.user)
+        .select_related('tour')
+        .order_by('-created_at')
+    )
     return render(request, 'core/my_bookings.html', {'bookings': bookings})
+
+
+@login_required
+def booking_update(request, booking_id):
+    """Редактирование брони (только своей)."""
+    booking = get_object_or_404(Booking, id=booking_id, user=request.user)
+
+    if request.method == 'POST':
+        tourists = int(request.POST.get('tourists', booking.tourists_count))
+        nights = int(request.POST.get('nights', booking.nights))
+        check_in_date = request.POST.get('check_in', booking.check_in)
+
+        if tourists < 1 or nights < 1:
+            messages.error(request, 'Количество туристов и ночей должно быть больше нуля.')
+        else:
+            booking.tourists_count = tourists
+            booking.nights = nights
+            booking.check_in = check_in_date
+            booking.total_price = booking.tour.price_per_night * tourists * nights
+            booking.save()
+            messages.success(request, 'Бронь обновлена!')
+            return redirect('my_bookings')
+
+    return render(request, 'core/booking_update.html', {'booking': booking})
+
+
+@login_required
+def booking_delete(request, booking_id):
+    """Удаление брони (только своей)."""
+    booking = get_object_or_404(Booking, id=booking_id, user=request.user)
+    if request.method == 'POST':
+        booking.delete()
+        messages.success(request, 'Бронь удалена.')
+        return redirect('my_bookings')
+    return render(request, 'core/booking_delete.html', {'booking': booking})

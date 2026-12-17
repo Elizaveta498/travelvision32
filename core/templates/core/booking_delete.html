@@ -1,0 +1,12 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="section" style="max-width: 600px; margin: 0 auto; text-align: center;">
+    <h2 class="section-title">Удалить бронь?</h2>
+    <p style="margin: 20px 0;">Вы уверены, что хотите удалить бронь на тур <strong>{{ booking.tour.name }}</strong>?</p>
+    <form method="post" style="display: flex; gap: 10px; justify-content: center;">
+        {% csrf_token %}
+        <button type="submit" class="btn" style="background: #ef4444; width: auto; padding: 12px 24px;">Удалить</button>
+        <a href="{% url 'my_bookings' %}" class="btn" style="background: #94a3b8; width: auto; padding: 12px 24px;">Отмена</a>
+    </form>
+</div>
+{% endblock %}

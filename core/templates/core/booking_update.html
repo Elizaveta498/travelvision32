@@ -1,0 +1,27 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="section" style="max-width: 600px; margin: 0 auto;">
+    <h2 class="section-title">Редактирование брони: {{ booking.tour.name }}</h2>
+    {% if messages %}
+        {% for message in messages %}
+            <p style="color: red; background: #fee2e2; padding: 10px; border-radius: 8px;">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+    <form method="post" style="display: flex; flex-direction: column; gap: 15px;">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Дата заезда:</label>
+            <input type="date" name="check_in" value="{{ booking.check_in|date:'Y-m-d' }}">
+        </div>
+        <div class="form-group">
+            <label>Количество туристов:</label>
+            <input type="number" name="tourists" value="{{ booking.tourists_count }}" min="1" max="10" required>
+        </div>
+        <div class="form-group">
+            <label>Количество ночей:</label>
+            <input type="number" name="nights" value="{{ booking.nights }}" min="1" required>
+        </div>
+        <button type="submit" class="btn">Сохранить изменения</button>
+    </form>
+</div>
+{% endblock %}

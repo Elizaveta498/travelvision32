@@ -46,6 +46,33 @@ class ViewTestCase(TestCase):
         response = self.client.get(reverse('booking_create', args=[9999]))
         self.assertEqual(response.status_code, 404)
 
+    def test_booking_update(self):
+        """Пользователь может обновить свою бронь."""
+        self.client.login(username='testuser', password='testpass123')
+        booking = Booking.objects.create(
+            user=self.user, tour=self.tour,
+            tourists_count=1, nights=1, total_price=85
+        )
+        response = self.client.post(
+            reverse('booking_update', args=[booking.id]),
+            {'tourists': 3, 'nights': 2}
+        )
+        self.assertEqual(response.status_code, 302)
+        booking.refresh_from_db()
+        self.assertEqual(booking.tourists_count, 3)
+        self.assertEqual(booking.nights, 2)
+
+    def test_booking_delete(self):
+        """Пользователь может удалить свою бронь."""
+        self.client.login(username='testuser', password='testpass123')
+        booking = Booking.objects.create(
+            user=self.user, tour=self.tour,
+            tourists_count=1, nights=1, total_price=85
+        )
+        response = self.client.post(reverse('booking_delete', args=[booking.id]))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Booking.objects.count(), 0)
+
 
 class SearchAndCookieTestCase(TestCase):
     """Тесты поиска, фильтрации и cookies."""
